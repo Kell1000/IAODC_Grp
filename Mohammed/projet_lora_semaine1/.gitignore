@@ -1,0 +1,13 @@
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.vscode/
+.DS_Store
+
+# Modèle de base téléchargé
+models/
+
+# Fichiers temporaires
+*.log

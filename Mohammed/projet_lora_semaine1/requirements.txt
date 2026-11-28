@@ -1,0 +1,13 @@
+
+torch
+transformers
+peft
+accelerate
+datasets
+scikit-learn
+fastapi
+uvicorn
+streamlit
+pandas
+pyyaml
+safetensors
