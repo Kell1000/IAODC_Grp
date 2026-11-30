@@ -104,8 +104,10 @@ jobs:
           print("OK")
           EOF
       - name: Evaluation script
+        if: ${{ !cancelled() }}   # run even if the quality check failed; job stays red
         run: python -m src.evaluate --retriever tfidf
       - name: Live Wikipedia collection (small)
+        if: ${{ !cancelled() }}   # run even if the quality check failed; job stays red
         run: |
           python -m src.collect_wikipedia --max 3
           python -m src.preprocess
