@@ -60,7 +60,8 @@ jobs:
             echo "::error::.env file is tracked"; exit 1; fi
           if git ls-files | grep -E '\.(safetensors|bin|onnx)$'; then
             echo "::error::model weights are tracked"; exit 1; fi
-          if git ls-files -z | grep -zv '\.env\.example$' \
+          # tests/ holds deliberately fake keys used to test secret masking.
+          if git ls-files -z | grep -zvE '\.env\.example$|^tests/' \
              | xargs -0 grep -nE '(gsk_|sk-|AIza)[A-Za-z0-9_-]{15,}' 2>/dev/null; then
             echo "::error::hard-coded API key"; exit 1; fi
           echo "OK: no secrets"
