@@ -1,0 +1,179 @@
+# CI for KELLA_OMAR/WikiNLP-Assistant.
+# GitHub only runs workflows from the repository root, so this file replaces
+# the former KELLA_OMAR/WikiNLP-Assistant/.github/workflows/tests.yml,
+# which never executed.
+# No API key is needed: RETRIEVER=tfidf and LLM_PROVIDER=extractive.
+name: wikinlp-assistant
+
+on:
+  push:
+    branches: [main, "qa/**"]
+    paths: ["KELLA_OMAR/WikiNLP-Assistant/**", ".github/workflows/wikinlp-assistant.yml"]
+  pull_request:
+    paths: ["KELLA_OMAR/WikiNLP-Assistant/**", ".github/workflows/wikinlp-assistant.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: KELLA_OMAR/WikiNLP-Assistant
+
+env:
+  RETRIEVER: tfidf
+  LLM_PROVIDER: extractive
+  WIKI_LANG: fr
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  tests:
+    name: lint + unit tests (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: KELLA_OMAR/WikiNLP-Assistant/requirements-lite.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-lite.txt ruff
+      - name: Lint (syntax errors, undefined names)
+        run: ruff check --select E9,F63,F7,F82 --output-format=github .
+      - name: NLTK resources
+        run: python -m nltk.downloader punkt punkt_tab stopwords || true
+      - name: Configuration loads
+        run: python -m src.config
+      - name: Unit tests
+        run: python -m pytest -v
+      - name: No secrets or model weights committed
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$'; then
+            echo "::error::.env file is tracked"; exit 1; fi
+          if git ls-files | grep -E '\.(safetensors|bin|onnx)$'; then
+            echo "::error::model weights are tracked"; exit 1; fi
+          # tests/ holds deliberately fake keys used to test secret masking.
+          if git ls-files -z | grep -zvE '\.env\.example$|^tests/' \
+             | xargs -0 grep -nE '(gsk_|sk-|AIza)[A-Za-z0-9_-]{15,}' 2>/dev/null; then
+            echo "::error::hard-coded API key"; exit 1; fi
+          echo "OK: no secrets"
+
+  pipeline:
+    name: end-to-end RAG pipeline
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: KELLA_OMAR/WikiNLP-Assistant/requirements-lite.txt
+      - run: python -m pip install -r requirements-lite.txt
+      - run: python -m nltk.downloader punkt punkt_tab stopwords || true
+      # No collected corpus yet: the pipeline falls back to the bundled
+      # demo corpus (data/processed/demo_chunks.jsonl), like the deployed app.
+      - name: Ask via CLI (demo corpus)
+        run: python -m src.rag --ask "Qu'est-ce que l'apprentissage profond ?"
+      - name: Answer quality checks (in-corpus answered, off-topic refused)
+        run: |
+          python - <<'EOF'
+          from src.rag import RagPipeline
+          p = RagPipeline()
+          # The three in-corpus examples shown in the app UI must be answered.
+          failed = []
+          for q in ["Qu'est-ce que le traitement automatique des langues ?",
+                    "A quoi sert l'apprentissage profond ?",
+                    "Qu'est-ce que l'intelligence artificielle ?"]:
+              ok = p.answer(q)
+              print(f"in-corpus: answered={ok.has_context} score={ok.best_score:.4f} {q}")
+              if not (ok.has_context and ok.sources and ok.answer.strip()):
+                  failed.append(q)
+          assert not failed, f"in-corpus examples refused: {failed}"
+          off = p.answer("Quelle est la recette de la tarte tatin ?")
+          print("off-topic:", off.has_context, round(off.best_score, 3))
+          assert not off.has_context, "off-topic question was answered (anti-hallucination guard)"
+          print("OK")
+          EOF
+      - name: Evaluation script
+        if: ${{ !cancelled() }}   # run even if the quality check failed; job stays red
+        run: python -m src.evaluate --retriever tfidf
+      - name: Live Wikipedia collection (small)
+        if: ${{ !cancelled() }}   # run even if the quality check failed; job stays red
+        run: |
+          python -m src.collect_wikipedia --max 3
+          python -m src.preprocess
+          python -m src.rag --rebuild
+          python -m src.rag --ask "Qu'est-ce que l'intelligence artificielle ?"
+
+  apps:
+    name: app startup + endpoints
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            KELLA_OMAR/WikiNLP-Assistant/requirements-lite.txt
+            KELLA_OMAR/WikiNLP-Assistant/requirements-gradio.txt
+      - run: python -m pip install -r requirements-lite.txt -r requirements-gradio.txt gradio_client
+      - run: python -m nltk.downloader punkt punkt_tab stopwords || true
+      - name: Streamlit starts and serves
+        run: |
+          streamlit run app.py --server.headless=true --server.port=8501 > streamlit.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://localhost:8501/_stcore/health && break; sleep 2; done
+          curl -fsS http://localhost:8501/_stcore/health
+          curl -fsS http://localhost:8501/ | grep -qi "<title>" && echo "index page OK"
+      - name: Streamlit script renders without exceptions (AppTest)
+        run: |
+          python - <<'EOF'
+          from streamlit.testing.v1 import AppTest
+          at = AppTest.from_file("app.py", default_timeout=120).run()
+          assert not at.exception, [e.message for e in at.exception]
+          print("AppTest OK")
+          EOF
+      - name: Gradio starts and /respond API answers
+        run: |
+          GRADIO_SERVER_NAME=127.0.0.1 python app_gradio.py > gradio.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:7860/ && break; sleep 2; done
+          python - <<'EOF'
+          from gradio_client import Client
+          c = Client("http://127.0.0.1:7860/")
+          res = c.predict("Qu'est-ce que l'apprentissage profond ?", [], "extractive", 4, 0.13, api_name="/respond")
+          print(str(res)[:600])
+          assert "assistant" in str(res), "no assistant message returned"
+          print("Gradio API OK")
+          EOF
+      - name: App logs
+        if: always()
+        run: tail -n 60 streamlit.log gradio.log 2>/dev/null || true
+
+  docker:
+    name: docker image builds and becomes healthy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (lite)
+        run: docker build --build-arg REQUIREMENTS=requirements-lite.txt -t wikinlp:ci .
+      - name: Run and wait for healthcheck
+        run: |
+          docker run -d --name wikinlp -p 8501:8501 -e RETRIEVER=tfidf -e LLM_PROVIDER=extractive wikinlp:ci
+          for i in $(seq 1 45); do
+            s=$(docker inspect -f '{{.State.Health.Status}}' wikinlp); echo "health=$s"
+            [ "$s" = healthy ] && break; sleep 4
+          done
+          docker logs wikinlp | tail -n 30
+          [ "$(docker inspect -f '{{.State.Health.Status}}' wikinlp)" = healthy ]
+          curl -fsS http://localhost:8501/_stcore/health
