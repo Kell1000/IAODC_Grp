@@ -22,12 +22,28 @@ Points d'attention specifiques a Streamlit
 
 from __future__ import annotations
 
+import html
 import time
 
 import streamlit as st
 
 from src.config import CFG
 from src.rag import RagPipeline, load_chunks
+
+
+def _e(value) -> str:
+    """Escape any dynamic text before inserting it in unsafe_allow_html blocks (SEC-25).
+
+    Questions come from the user and answers/titles come from Wikipedia text,
+    which anyone can edit: without escaping, injected HTML would be rendered.
+    """
+    return html.escape(str(value), quote=True)
+
+
+def _safe_url(url) -> str:
+    """Only allow http(s) links (blocks javascript: and data: URLs)."""
+    url = str(url)
+    return _e(url) if url.startswith(("https://", "http://")) else "#"
 
 # --------------------------------------------------------------------------
 #  Configuration de la page : doit etre le PREMIER appel Streamlit
@@ -341,7 +357,7 @@ if st.session_state.history:
     for index, turn in enumerate(reversed(st.session_state.history)):
         st.markdown(
             f'<div class="msg-user"><div class="msg-label">Vous</div>'
-            f"{turn['question']}</div>",
+            f"{_e(turn['question'])}</div>",
             unsafe_allow_html=True,
         )
 
@@ -359,7 +375,7 @@ if st.session_state.history:
             st.markdown(
                 f'<div class="msg-bot no-answer">'
                 f'<div class="msg-label">Assistant - aucun passage pertinent</div>'
-                f"{turn['answer']}</div>",
+                f"{_e(turn['answer'])}</div>",
                 unsafe_allow_html=True,
             )
             st.caption(
@@ -372,7 +388,7 @@ if st.session_state.history:
         # --- Reponse normale ---
         st.markdown(
             f'<div class="msg-bot"><div class="msg-label">Assistant</div>'
-            f"{turn['answer']}</div>",
+            f"{_e(turn['answer'])}</div>",
             unsafe_allow_html=True,
         )
 
@@ -391,10 +407,10 @@ if st.session_state.history:
             for source in turn["sources"]:
                 st.markdown(
                     f'<div class="source-card">'
-                    f"[{source['n']}] <b>{source['title']}</b> "
-                    f"(similarite {source['score']})<br>"
-                    f"<a href=\"{source['url']}\" target=\"_blank\">{source['url']}</a>"
-                    f" &middot; licence {source['license']}"
+                    f"[{_e(source['n'])}] <b>{_e(source['title'])}</b> "
+                    f"(similarite {_e(source['score'])})<br>"
+                    f"<a href=\"{_safe_url(source['url'])}\" target=\"_blank\" rel=\"noopener noreferrer\">{_e(source['url'])}</a>"
+                    f" &middot; licence {_e(source['license'])}"
                     f"</div>",
                     unsafe_allow_html=True,
                 )
@@ -415,7 +431,7 @@ if st.session_state.history:
 
         st.markdown(
             f'<div class="metrics-line">'
-            f"{turn['provider']} / {turn['model']} &middot; "
+            f"{_e(turn['provider'])} / {_e(turn['model'])} &middot; "
             f"recherche {turn['retrieval_time_s']:.2f}s &middot; "
             f"generation {turn['generation_time_s']:.2f}s &middot; "
             f"total {turn['total_time_s']:.2f}s &middot; "
