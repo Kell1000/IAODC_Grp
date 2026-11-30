@@ -7,7 +7,7 @@ name: wikinlp-assistant
 
 on:
   push:
-    branches: [main]
+    branches: [main, "qa/**"]
     paths: ["KELLA_OMAR/WikiNLP-Assistant/**", ".github/workflows/wikinlp-assistant.yml"]
   pull_request:
     paths: ["KELLA_OMAR/WikiNLP-Assistant/**", ".github/workflows/wikinlp-assistant.yml"]
