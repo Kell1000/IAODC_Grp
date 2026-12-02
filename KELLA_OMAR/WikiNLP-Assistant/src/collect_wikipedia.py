@@ -203,6 +203,10 @@ def fetch_page(client, title: str, retries: int = 3, sleep: float = 0.5):
             # L'acces a .exists() declenche l'appel reseau reel.
             if not page.exists():
                 return None
+            # Le texte est charge paresseusement par un SECOND appel reseau :
+            # on le force ici pour qu'une erreur soit elle aussi re-essayee,
+            # au lieu de faire planter collect() plus loin.
+            _ = page.text
             return page
         except Exception as exc:  # noqa: BLE001 - on veut tout rattraper ici
             wait = sleep * (2 ** (attempt - 1))

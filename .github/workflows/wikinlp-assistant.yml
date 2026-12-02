@@ -91,7 +91,7 @@ jobs:
           # The three in-corpus examples shown in the app UI must be answered.
           failed = []
           for q in ["Qu'est-ce que le traitement automatique des langues ?",
-                    "A quoi sert l'apprentissage profond ?",
+                    "Quelles sont les applications de l'apprentissage profond ?",
                     "Qu'est-ce que l'intelligence artificielle ?"]:
               ok = p.answer(q)
               print(f"in-corpus: answered={ok.has_context} score={ok.best_score:.4f} {q}")

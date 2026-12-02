@@ -49,6 +49,12 @@ from src.rag import RagPipeline, load_chunks
 FORCE_TFIDF = os.getenv("FORCE_TFIDF", "1") == "1"
 RETRIEVER_KIND = "tfidf" if FORCE_TFIDF else CFG.retriever
 
+# Sur un Space public, n'importe quel visiteur (ou script appelant l'API
+# /respond) pourrait choisir groq/gemini et consommer le quota des cles du
+# proprietaire. Par defaut, le fournisseur est donc FIGE sur LLM_PROVIDER,
+# cote serveur. LOCK_PROVIDER=0 rend le choix libre (usage local).
+LOCK_PROVIDER = os.getenv("LOCK_PROVIDER", "1") == "1"
+
 PIPELINE: RagPipeline | None = None
 N_CHUNKS = 0
 LOAD_ERROR = ""
@@ -121,6 +127,11 @@ def respond(question: str, history, provider: str, top_k: int, min_score: float)
     question = (question or "").strip()
     if not question:
         return history, "", "", ""
+
+    # Applique le verrou cote serveur : la valeur envoyee par le client
+    # (interface ou API) est ignoree.
+    if LOCK_PROVIDER:
+        provider = CFG.llm_provider
 
     try:
         answer = PIPELINE.answer(
@@ -201,10 +212,13 @@ with gr.Blocks(title="WikiNLP Assistant", theme=gr.themes.Soft()) as demo:
 
         with gr.Column(scale=2):
             provider_dropdown = gr.Dropdown(
-                choices=["extractive", "groq", "gemini", "ollama"],
+                choices=([CFG.llm_provider] if LOCK_PROVIDER
+                         else ["extractive", "groq", "gemini", "ollama"]),
                 value=CFG.llm_provider,
+                interactive=not LOCK_PROVIDER,
                 label="Fournisseur LLM",
-                info="extractive = sans cle API ni reseau",
+                info=("fixe par LLM_PROVIDER (LOCK_PROVIDER=1)" if LOCK_PROVIDER
+                      else "extractive = sans cle API ni reseau"),
             )
             top_k_slider = gr.Slider(1, 10, value=CFG.top_k, step=1,
                                      label="Passages recuperes (top_k)")
@@ -220,7 +234,7 @@ with gr.Blocks(title="WikiNLP Assistant", theme=gr.themes.Soft()) as demo:
     gr.Examples(
         examples=[
             "Qu'est-ce que le traitement automatique des langues ?",
-            "A quoi sert l'apprentissage profond ?",
+            "Quelles sont les applications de l'apprentissage profond ?",
             "Qu'est-ce que l'intelligence artificielle ?",
             "Quelle est la recette de la tarte tatin ?",
         ],

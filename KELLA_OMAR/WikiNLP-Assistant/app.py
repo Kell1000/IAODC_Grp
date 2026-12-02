@@ -268,7 +268,7 @@ if not st.session_state.history:
     st.markdown("**Exemples de questions :**")
     suggestions = [
         "Qu'est-ce que le traitement automatique des langues ?",
-        "A quoi sert l'apprentissage profond ?",
+        "Quelles sont les applications de l'apprentissage profond ?",
         "Qu'est-ce que l'intelligence artificielle ?",
     ]
     columns = st.columns(len(suggestions))
