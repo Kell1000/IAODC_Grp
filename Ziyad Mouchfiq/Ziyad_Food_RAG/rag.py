@@ -35,20 +35,51 @@ def ask_llm(prompt):
     return response.json()["message"]["content"]
 
 
+MAX_CHUNK_CHARS = 1000
+
+
+def split_into_chunks(text, max_chars=MAX_CHUNK_CHARS):
+    """Split on blank lines, then pack lines into chunks of <= max_chars.
+
+    PDF text rarely contains blank lines: without this, a whole PDF would
+    become ONE chunk, retrieved for every question.
+    """
+    chunks = []
+    for paragraph in (p.strip() for p in text.split("\n\n")):
+        if not paragraph:
+            continue
+        current = ""
+        for line in paragraph.split("\n"):
+            line = line.strip()
+            while len(line) > max_chars:          # very long line: hard cut
+                if current:
+                    chunks.append(current)
+                    current = ""
+                chunks.append(line[:max_chars])
+                line = line[max_chars:]
+            if not line:
+                continue
+            if current and len(current) + 1 + len(line) > max_chars:
+                chunks.append(current)
+                current = line
+            else:
+                current = f"{current}\n{line}" if current else line
+        if current:
+            chunks.append(current)
+    return chunks
+
+
 def load_documents():
     documents = []
 
     for file in DOCS_DIR.iterdir():
         if file.suffix.lower() == ".pdf":
             reader = PdfReader(file)
-            text = "\n".join(page.extract_text() or "" for page in reader.pages)
+            # chunk each page separately: pages are natural boundaries
+            for page in reader.pages:
+                documents.extend(split_into_chunks(page.extract_text() or ""))
         elif file.suffix.lower() == ".md":
-            text = file.read_text(encoding="utf-8")
-        else:
-            continue
-
-        paragraphs = [p.strip() for p in text.split("\n\n") if p.strip()]
-        documents.extend(paragraphs)
+            documents.extend(split_into_chunks(file.read_text(encoding="utf-8")))
 
     return documents
 

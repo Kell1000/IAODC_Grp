@@ -155,6 +155,11 @@ def generate_extractive(question: str, context: str) -> LLMResult:
         pieces: list[str] = []
         for block in context.split("\n\n"):
             block = block.strip()
+            # Retire l'en-tete technique "[n] Titre : ..." du contexte : il
+            # sert au LLM pour citer, pas a l'utilisateur.
+            lines = block.split("\n", 1)
+            if lines[0].startswith("[") and "] Titre :" in lines[0]:
+                block = lines[1].strip() if len(lines) > 1 else ""
             if not block:
                 continue
             sentences = [s.strip() for s in block.replace("\n", " ").split(". ") if s.strip()]

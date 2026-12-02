@@ -33,6 +33,7 @@ Utilisation
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -43,7 +44,7 @@ from pathlib import Path
 import numpy as np
 
 from src.collect_wikipedia import read_jsonl
-from src.config import CFG, CHUNKS_FILE, CLEAN_ARTICLES, DEMO_CHUNKS, RAW_ARTICLES
+from src.config import CFG, CHUNKS_FILE, CLEAN_ARTICLES, DEMO_CHUNKS, INDEX_DIR, RAW_ARTICLES
 from src.llm import LLMResult, generate
 from src.preprocess import normalize_tokens, split_sentences
 
@@ -133,7 +134,9 @@ def chunk_text(text: str, size: int, overlap: int, lang: str = "fr") -> list[str
             current.append(sentence)
             current_len += len(sentence) + 1
         else:
-            current = flush() if overlap else []
+            # Toujours flush() : c'est lui qui enregistre le chunk termine.
+            # Avec overlap=0 il renvoie simplement une queue vide.
+            current = flush()
             current.append(sentence)
             current_len = sum(len(part) + 1 for part in current)
 
@@ -178,8 +181,9 @@ def build_chunks(
     overlap: int | None = None,
 ) -> list[dict]:
     """Transforme les articles pretraites en chunks prets pour l'index."""
-    size = size or CFG.chunk_size
-    overlap = overlap or CFG.chunk_overlap
+    # `is None`, pas `or` : un chevauchement de 0 est une valeur valide.
+    size = CFG.chunk_size if size is None else size
+    overlap = CFG.chunk_overlap if overlap is None else overlap
 
     articles = read_jsonl(in_path)
     if not articles:
@@ -323,6 +327,23 @@ class TfidfRetriever:
         ]
 
 
+INDEX_FINGERPRINT = INDEX_DIR / "fingerprint.txt"
+
+
+def corpus_fingerprint(chunks: list[dict], model: str) -> str:
+    """Empreinte du corpus ET du modele d'embeddings.
+
+    Comparer seulement le NOMBRE de vecteurs ne suffit pas : un nouveau
+    corpus de meme taille, ou un autre modele de meme dimension, ferait
+    reutiliser un index perime sans aucune erreur.
+    """
+    digest = hashlib.sha256(model.encode("utf-8"))
+    for chunk in chunks:
+        digest.update(b"\0" + str(chunk.get("id", "")).encode("utf-8"))
+        digest.update(b"\0" + chunk.get("text", "").encode("utf-8"))
+    return digest.hexdigest()
+
+
 class EmbeddingRetriever:
     """Recherche SEMANTIQUE : compare le sens via des vecteurs denses.
 
@@ -343,8 +364,13 @@ class EmbeddingRetriever:
         self.embedder = SentenceEmbedder()
         self.store = get_vector_store()
 
-        # Reutilise l'index sur disque si sa taille correspond au corpus.
-        if not rebuild and self.store.load() and self.store.count() == len(chunks):
+        # Reutilise l'index sur disque seulement s'il a ete construit avec CE
+        # corpus et CE modele (empreinte), pas seulement la meme taille.
+        fingerprint = corpus_fingerprint(chunks, CFG.embedding_model)
+        saved = (INDEX_FINGERPRINT.read_text(encoding="utf-8").strip()
+                 if INDEX_FINGERPRINT.exists() else "")
+        if (not rebuild and saved == fingerprint and self.store.load()
+                and self.store.count() == len(chunks)):
             print(f"  Index vectoriel charge depuis le disque "
                   f"({self.store.count()} vecteurs).")
             # Le modele n'a pas ete touche : on le charge maintenant, pendant
@@ -378,6 +404,8 @@ class EmbeddingRetriever:
             ],
         )
         self.store.save()
+        INDEX_FINGERPRINT.parent.mkdir(parents=True, exist_ok=True)
+        INDEX_FINGERPRINT.write_text(fingerprint, encoding="utf-8")
         print(f"  Index vectoriel enregistre ({self.store.count()} vecteurs).")
 
         # embed_corpus() a pu servir le corpus depuis son cache disque sans
