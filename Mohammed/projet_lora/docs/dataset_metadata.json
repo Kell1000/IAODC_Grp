@@ -1,0 +1,13 @@
+{
+  "dataset_name": "tickets_support_informatique_synthetiques",
+  "version": "1.0.0",
+  "total_examples": 210,
+  "split": {
+    "train": 147,
+    "validation": 32,
+    "test": 31
+  },
+  "seed": 2026,
+  "sha256_concatenated_splits": "b4241018d23b4dcf3087331c4e6e1b2a40633719258d9ecf7cfb1edb46b92d79",
+  "note": "Dataset synthétique de démarrage. À faire valider par l'encadrant avant usage comme benchmark officiel."
+}
