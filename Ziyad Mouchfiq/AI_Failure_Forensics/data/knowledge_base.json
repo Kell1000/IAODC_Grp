@@ -1,0 +1,38 @@
+[
+  {
+    "id": "KB001",
+    "intent": "retour",
+    "title": "Politique de retour",
+    "context": "Le client dispose de 14 jours après la réception de sa commande pour retourner un produit. Les produits défectueux peuvent être retournés gratuitement."
+  },
+  {
+    "id": "KB002",
+    "intent": "livraison",
+    "title": "Politique de livraison",
+    "context": "La livraison prend entre 2 et 5 jours ouvrables. Les frais de livraison sont de 30 MAD. La livraison est gratuite pour les commandes de 500 MAD ou plus."
+  },
+  {
+    "id": "KB003",
+    "intent": "remboursement",
+    "title": "Politique de remboursement",
+    "context": "Le remboursement est effectué dans un délai de 7 jours ouvrables après la validation du retour du produit."
+  },
+  {
+    "id": "KB004",
+    "intent": "garantie",
+    "title": "Politique de garantie",
+    "context": "Les produits bénéficient d'une garantie de 12 mois couvrant les défauts de fabrication."
+  },
+  {
+    "id": "KB005",
+    "intent": "annulation",
+    "title": "Politique d'annulation",
+    "context": "Une commande peut être annulée gratuitement avant son expédition. Après expédition, le client doit suivre la procédure de retour."
+  },
+  {
+    "id": "KB006",
+    "intent": "paiement",
+    "title": "Moyens de paiement",
+    "context": "Les moyens de paiement acceptés sont la carte bancaire et le paiement en espèces à la livraison."
+  }
+]
