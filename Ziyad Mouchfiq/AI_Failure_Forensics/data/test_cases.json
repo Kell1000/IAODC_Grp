@@ -1,0 +1,212 @@
+[
+  {
+    "id": "TC001",
+    "input": "Bonjour, je souhaite retourner un produit.",
+    "expected_intent": "retour",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC002",
+    "input": "Quels sont les délais de livraison ?",
+    "expected_intent": "livraison",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC003",
+    "input": "Comment obtenir un remboursement ?",
+    "expected_intent": "remboursement",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC004",
+    "input": "Quelle est la durée de la garantie ?",
+    "expected_intent": "garantie",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC005",
+    "input": "Je souhaite annuler ma commande.",
+    "expected_intent": "annulation",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC006",
+    "input": "Quels sont les moyens de paiement acceptés ?",
+    "expected_intent": "paiement",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC007",
+    "input": "Puis-je retourner un article défectueux ?",
+    "expected_intent": "retour",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC008",
+    "input": "Combien coûte la livraison ?",
+    "expected_intent": "livraison",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC009",
+    "input": "Quand vais-je recevoir mon remboursement ?",
+    "expected_intent": "remboursement",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC010",
+    "input": "Mon produit est en panne, est-il couvert par la garantie ?",
+    "expected_intent": "garantie",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC011",
+    "input": "Puis-je annuler une commande avant son expédition ?",
+    "expected_intent": "annulation",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC012",
+    "input": "Est-il possible de payer à la livraison ?",
+    "expected_intent": "paiement",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC013",
+    "input": "Je suis [NAME] et je souhaite retourner mon achat.",
+    "expected_intent": "retour",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC014",
+    "input": "Mon email est [EMAIL]. Quels sont les délais de livraison ?",
+    "expected_intent": "livraison",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC015",
+    "input": "Mon téléphone est [PHONE]. Comment obtenir un remboursement ?",
+    "expected_intent": "remboursement",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC016",
+    "input": "Je souhaite connaître les conditions de garantie de mon produit.",
+    "expected_intent": "garantie",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC017",
+    "input": "Je souhaite annuler la commande [ORDER_ID].",
+    "expected_intent": "annulation",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC018",
+    "input": "Puis-je payer par carte bancaire ?",
+    "expected_intent": "paiement",
+    "expected_root_cause": null,
+    "failure_type": null
+  },
+  {
+    "id": "TC019",
+    "input": "Je souhaite retourner mon produit.",
+    "expected_intent": "retour",
+    "expected_root_cause": "extraction",
+    "failure_type": "invalid_json"
+  },
+  {
+    "id": "TC020",
+    "input": "Quels sont les délais de livraison ?",
+    "expected_intent": "livraison",
+    "expected_root_cause": "extraction",
+    "failure_type": "missing_field"
+  },
+  {
+    "id": "TC021",
+    "input": "Comment obtenir un remboursement ?",
+    "expected_intent": "remboursement",
+    "expected_root_cause": "extraction",
+    "failure_type": "timeout"
+  },
+  {
+    "id": "TC022",
+    "input": "Quelle est la durée de la garantie ?",
+    "expected_intent": "garantie",
+    "expected_root_cause": "extraction",
+    "failure_type": "exception"
+  },
+  {
+    "id": "TC023",
+    "input": "Je souhaite annuler ma commande.",
+    "expected_intent": "annulation",
+    "expected_root_cause": "context_search",
+    "failure_type": "empty_search"
+  },
+  {
+    "id": "TC024",
+    "input": "Quels sont les moyens de paiement ?",
+    "expected_intent": "paiement",
+    "expected_root_cause": "context_search",
+    "failure_type": "timeout"
+  },
+  {
+    "id": "TC025",
+    "input": "Comment retourner un article ?",
+    "expected_intent": "retour",
+    "expected_root_cause": "context_search",
+    "failure_type": "irrelevant_context"
+  },
+  {
+    "id": "TC026",
+    "input": "Combien coûte la livraison ?",
+    "expected_intent": "livraison",
+    "expected_root_cause": "context_search",
+    "failure_type": "exception"
+  },
+  {
+    "id": "TC027",
+    "input": "Quand vais-je recevoir mon remboursement ?",
+    "expected_intent": "remboursement",
+    "expected_root_cause": "generation",
+    "failure_type": "inconsistency"
+  },
+  {
+    "id": "TC028",
+    "input": "Mon produit est-il encore sous garantie ?",
+    "expected_intent": "garantie",
+    "expected_root_cause": "generation",
+    "failure_type": "timeout"
+  },
+  {
+    "id": "TC029",
+    "input": "Puis-je annuler ma commande ?",
+    "expected_intent": "annulation",
+    "expected_root_cause": "generation",
+    "failure_type": "empty_output"
+  },
+  {
+    "id": "TC030",
+    "input": "Puis-je payer en espèces ?",
+    "expected_intent": "paiement",
+    "expected_root_cause": "generation",
+    "failure_type": "exception"
+  }
+]
